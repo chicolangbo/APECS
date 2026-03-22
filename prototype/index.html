@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APECS Prototype</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #1a1d27;
+    --bg3: #21253a;
+    --border: #2e3452;
+    --text: #e2e6f3;
+    --text-dim: #7a82a8;
+    --accent: #5c7cfa;
+    --accent2: #845ef7;
+    --green: #51cf66;
+    --yellow: #fcc419;
+    --red: #ff6b6b;
+    --orange: #ff922b;
+    --tier0: #1c6b3a;
+    --tier1: #4a3068;
+    --tier2: #1c4a72;
+    --tier3: #5c3b1e;
+    --tier4: #2a3a1e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+    font-size: 13px;
+    min-height: 100vh;
+    padding: 12px;
+  }
+
+  /* ── 헤더 ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+  }
+  header h1 { font-size: 18px; font-weight: 700; color: var(--accent); }
+  header .subtitle { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .step-counter {
+    font-size: 13px; color: var(--text-dim); text-align: right;
+  }
+  .step-counter span { color: var(--accent); font-weight: bold; font-size: 15px; }
+
+  /* ── 그리드 ── */
+  .grid-4 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  @media (max-width: 1200px) { .grid-4 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 700px)  { .grid-4 { grid-template-columns: 1fr; } }
+
+  /* ── 카드 ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    overflow: hidden;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tier-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--accent);
+    color: #fff;
+  }
+  .t0 { background: #1c6b3a; }
+  .t1 { background: #4a3068; }
+  .t2 { background: #1c4a72; }
+  .t3 { background: #5c3b1e; }
+
+  .card-title { font-size: 12px; font-weight: 600; color: var(--text-dim); letter-spacing: 0.05em; }
+
+  /* ── Tier 0: 소매틱 바 ── */
+  .somatic-var { margin-bottom: 8px; }
+  .somatic-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 3px;
+    font-size: 11px;
+  }
+  .somatic-name { color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  .somatic-value { font-weight: 700; }
+  .bar-track {
+    position: relative;
+    height: 8px;
+    background: #1e2236;
+    border-radius: 4px;
+    overflow: visible;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .bar-setpoint {
+    position: absolute;
+    top: -2px;
+    width: 2px;
+    height: 12px;
+    background: rgba(255,255,255,0.4);
+    border-radius: 1px;
+  }
+  .entropy-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .entropy-row span { color: var(--yellow); font-weight: 700; }
+
+  /* ── Tier 1: 감정 ── */
+  .emotion-concept {
+    font-size: 22px;
+    font-weight: 800;
+    text-align: center;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .emotion-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .emotion-metric {
+    background: #12151f;
+    border-radius: 6px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .metric-label { font-size: 10px; color: var(--text-dim); margin-bottom: 2px; }
+  .metric-value { font-size: 15px; font-weight: 700; }
+  .affect-plane {
+    position: relative;
+    width: 100%;
+    padding-top: 100%;
+    background: #12151f;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .affect-plane-inner {
+    position: absolute;
+    inset: 0;
+  }
+  .affect-plane canvas { width: 100%; height: 100%; }
+  .context-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .tag {
+    font-size: 10px;
+    padding: 2px 6px;
+    background: #1e2236;
+    border-radius: 3px;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .chronic-row {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+  }
+  .chronic-row span { font-weight: 700; }
+
+  /* ── Tier 2: 인지 ── */
+  .buffer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .buffer-slot {
+    background: #12151f;
+    border-radius: 5px;
+    padding: 5px 7px;
+    border: 1px solid var(--border);
+  }
+  .buffer-name { font-size: 10px; color: var(--text-dim); margin-bottom: 2px; }
+  .buffer-value { font-size: 11px; color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rule-box {
+    background: #12151f;
+    border-radius: 6px;
+    padding: 8px;
+    border-left: 3px solid var(--accent);
+    margin-bottom: 8px;
+  }
+  .rule-label { font-size: 10px; color: var(--text-dim); margin-bottom: 3px; }
+  .rule-action { font-size: 14px; font-weight: 700; color: var(--accent); }
+  .rule-efe { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+  .chunk-list { display: flex; flex-direction: column; gap: 4px; }
+  .chunk-item {
+    background: #12151f;
+    border-radius: 5px;
+    padding: 5px 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .chunk-name { font-weight: 600; }
+  .chunk-act {
+    font-size: 10px;
+    color: var(--yellow);
+    background: #1e2010;
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  .chunk-tags { font-size: 10px; color: var(--text-dim); margin-top: 1px; }
+
+  /* ── Tier 3: 자아 ── */
+  .goal-box {
+    background: #12151f;
+    border-radius: 6px;
+    padding: 8px;
+    border-left: 3px solid var(--orange);
+    margin-bottom: 8px;
+  }
+  .goal-label { font-size: 10px; color: var(--text-dim); }
+  .goal-name { font-size: 15px; font-weight: 700; color: var(--orange); }
+  .goal-urgency { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+  .efficacy-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 6px 8px;
+    background: #12151f;
+    border-radius: 5px;
+  }
+  .efficacy-label { font-size: 11px; color: var(--text-dim); }
+  .efficacy-bar {
+    width: 60%;
+    height: 6px;
+    background: #1e2236;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .efficacy-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 3px;
+    transition: width 0.4s;
+  }
+  .coherence-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 11px;
+  }
+  .coherence-label { color: var(--text-dim); }
+  .identity-list { display: flex; flex-direction: column; gap: 4px; }
+  .identity-item {
+    background: #12151f;
+    border-radius: 5px;
+    padding: 5px 7px;
+    border: 1px solid var(--border);
+  }
+  .identity-claim { font-size: 11px; font-weight: 600; margin-bottom: 3px; }
+  .identity-meta { font-size: 10px; color: var(--text-dim); }
+  .conf-bar {
+    height: 3px;
+    background: #1e2236;
+    border-radius: 2px;
+    margin-top: 3px;
+    overflow: hidden;
+  }
+  .conf-fill {
+    height: 100%;
+    background: var(--accent2);
+    border-radius: 2px;
+    transition: width 0.4s;
+  }
+
+  /* ── 이벤트 버튼 ── */
+  .events-section {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .events-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  .btn-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .btn {
+    padding: 7px 14px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:active { transform: scale(0.97); }
+  .btn.danger:hover { background: var(--red); border-color: var(--red); }
+  .btn.success:hover { background: var(--green); border-color: var(--green); color: #000; }
+  .btn.warn:hover { background: var(--yellow); border-color: var(--yellow); color: #000; }
+
+  .ctrl-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn.control {
+    background: var(--bg3);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .btn.control.active { background: var(--accent); color: #fff; }
+  .btn.reset-btn { border-color: var(--red); color: var(--red); }
+  .btn.reset-btn:hover { background: var(--red); color: #fff; }
+
+  /* ── 이벤트 로그 ── */
+  .log-section {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .log-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  #log-container {
+    height: 180px;
+    overflow-y: auto;
+    background: #0a0c14;
+    border-radius: 5px;
+    padding: 8px;
+    font-family: 'Consolas', monospace;
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .log-entry {
+    display: flex;
+    gap: 8px;
+    line-height: 1.5;
+  }
+  .log-step { color: var(--text-dim); min-width: 30px; }
+  .log-event { color: var(--accent); }
+  .log-emotion { font-weight: 600; }
+  .log-action { color: var(--green); }
+  .log-goal { color: var(--orange); }
+
+  /* ── Tier 4: Expression Layer ── */
+  .tier4-section {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-top: 2px solid #6a9a3a;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .tier4-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tier4-left { display: flex; align-items: center; gap: 8px; }
+  .tier4-badge {
+    font-size: 10px; font-weight: 700;
+    padding: 2px 6px; border-radius: 4px;
+    background: #3a5a1a; color: #a9e34b;
+    border: 1px solid #5a8a2a;
+  }
+  .tier4-mode-badge {
+    font-size: 10px; padding: 2px 7px; border-radius: 3px;
+    background: #12151f; border: 1px solid var(--border);
+    color: var(--text-dim);
+  }
+  .tier4-mode-badge.llm { color: var(--accent); border-color: var(--accent); }
+  .tier4-output {
+    min-height: 48px;
+    background: #0e1309;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+    border: 1px solid #2a3a1a;
+    margin-bottom: 8px;
+    font-style: italic;
+    letter-spacing: 0.01em;
+  }
+  .tier4-output.loading { color: var(--text-dim); font-style: normal; font-size: 12px; }
+  .tier4-output.error   { color: var(--red);      font-style: normal; font-size: 11px; }
+  .tier4-output.empty   { color: var(--text-dim); font-style: normal; font-size: 12px; }
+  .tier4-ctx {
+    font-size: 10px; color: var(--text-dim);
+    background: #12151f; border-radius: 4px;
+    padding: 6px 10px; font-family: 'Consolas', monospace;
+    cursor: pointer; user-select: none;
+  }
+  .tier4-ctx summary { list-style: none; }
+  .tier4-ctx summary::before { content: "▶ "; font-size: 9px; }
+  .tier4-ctx[open] summary::before { content: "▼ "; }
+  .tier4-ctx pre {
+    margin-top: 6px; white-space: pre-wrap; word-break: break-all;
+    font-size: 10px; line-height: 1.5;
+  }
+  .tier4-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .tier4-auto-label { font-size: 11px; color: var(--text-dim); display: flex; align-items: center; gap: 5px; }
+  .tier4-auto-label input[type="checkbox"] { cursor: pointer; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1 id="npc-name">Loading...</h1>
+    <div class="subtitle" id="npc-desc"></div>
+  </div>
+  <div class="step-counter">스텝 <span id="step-num">0</span></div>
+</header>
+
+<!-- 4-tier 그리드 -->
+<div class="grid-4">
+
+  <!-- Tier 0 -->
+  <div class="card">
+    <div class="card-header">
+      <span class="tier-badge t0">Tier 0</span>
+      <span class="card-title">Somatic Layer · 신체 예산</span>
+    </div>
+    <div id="somatic-vars"></div>
+    <div class="entropy-row">
+      <div>Need Entropy</div>
+      <span id="entropy-val">0.00</span>
+    </div>
+    <div class="entropy-row">
+      <div>Dominant Need</div>
+      <span id="dominant-need">—</span>
+    </div>
+  </div>
+
+  <!-- Tier 1 -->
+  <div class="card">
+    <div class="card-header">
+      <span class="tier-badge t1">Tier 1</span>
+      <span class="card-title">Affective Construction · 감정</span>
+    </div>
+    <div class="emotion-concept" id="emotion-concept">—</div>
+    <div class="emotion-grid">
+      <div class="emotion-metric">
+        <div class="metric-label">Valence</div>
+        <div class="metric-value" id="emotion-valence">—</div>
+      </div>
+      <div class="emotion-metric">
+        <div class="metric-label">Arousal</div>
+        <div class="metric-value" id="emotion-arousal">—</div>
+      </div>
+      <div class="emotion-metric">
+        <div class="metric-label">Intensity</div>
+        <div class="metric-value" id="emotion-intensity">—</div>
+      </div>
+      <div class="emotion-metric">
+        <div class="metric-label">Match</div>
+        <div class="metric-value" id="emotion-match">—</div>
+      </div>
+    </div>
+    <!-- 2D affect plane -->
+    <div class="affect-plane">
+      <div class="affect-plane-inner">
+        <canvas id="affect-canvas"></canvas>
+      </div>
+    </div>
+    <div class="context-tags" id="context-tags"></div>
+    <div class="chronic-row">
+      <span>Chronic Valence Offset</span>
+      <span id="chronic-val">0.000</span>
+    </div>
+  </div>
+
+  <!-- Tier 2 -->
+  <div class="card">
+    <div class="card-header">
+      <span class="tier-badge t2">Tier 2</span>
+      <span class="card-title">Cognitive Control · 인지</span>
+    </div>
+    <div class="buffer-grid" id="buffers">
+      <div class="buffer-slot"><div class="buffer-name">Goal Buffer</div><div class="buffer-value" id="buf-goal">—</div></div>
+      <div class="buffer-slot"><div class="buffer-name">Emotion Buffer</div><div class="buffer-value" id="buf-emotion">—</div></div>
+      <div class="buffer-slot"><div class="buffer-name">Declarative Buffer</div><div class="buffer-value" id="buf-decl">—</div></div>
+      <div class="buffer-slot"><div class="buffer-name">Social Buffer</div><div class="buffer-value" id="buf-social">—</div></div>
+    </div>
+    <div class="rule-box">
+      <div class="rule-label">선택된 Production Rule</div>
+      <div class="rule-action" id="selected-rule">—</div>
+      <div class="rule-efe" id="rule-efe">EFE: —</div>
+    </div>
+    <div class="card-title" style="margin-bottom:6px; font-size:10px;">활성화된 청크 (Top 3)</div>
+    <div class="chunk-list" id="chunk-list"></div>
+  </div>
+
+  <!-- Tier 3 -->
+  <div class="card">
+    <div class="card-header">
+      <span class="tier-badge t3">Tier 3</span>
+      <span class="card-title">Self-Model Layer · 자아</span>
+    </div>
+    <div class="goal-box">
+      <div class="goal-label">활성 목표</div>
+      <div class="goal-name" id="active-goal">—</div>
+      <div class="goal-urgency" id="goal-urgency">urgency: —</div>
+    </div>
+    <div class="efficacy-row">
+      <span class="efficacy-label">Self-Efficacy</span>
+      <div class="efficacy-bar"><div class="efficacy-fill" id="efficacy-fill" style="width:50%"></div></div>
+      <span id="efficacy-val" style="font-size:11px; color:var(--green)">0.50</span>
+    </div>
+    <div class="coherence-row">
+      <span class="coherence-label">Narrative Coherence</span>
+      <span id="coherence-val" style="color: var(--yellow); font-weight:700">0.70</span>
+    </div>
+    <div class="card-title" style="margin-bottom:6px; font-size:10px;">정체성 주장</div>
+    <div class="identity-list" id="identity-list"></div>
+  </div>
+
+</div>
+
+<!-- Tier 4: Expression Layer -->
+<div class="tier4-section">
+  <div class="tier4-header">
+    <div class="tier4-left">
+      <span class="tier4-badge">Tier 4</span>
+      <span class="card-title">Expression Layer · 언어 표현</span>
+      <span class="tier4-mode-badge" id="t4-mode-badge">template</span>
+    </div>
+    <div style="display:flex; gap:6px; align-items:center;">
+      <label class="tier4-auto-label">
+        <input type="checkbox" id="t4-auto-check"> 스텝마다 자동 생성
+      </label>
+      <button class="btn control" onclick="triggerExpress()">💬 표현 생성</button>
+    </div>
+  </div>
+  <div class="tier4-output empty" id="t4-output">스텝 후 "표현 생성"을 누르거나 자동 생성을 켜세요.</div>
+  <details class="tier4-ctx" id="t4-ctx-details">
+    <summary>Expression Context (Tier 4 입력 데이터)</summary>
+    <pre id="t4-ctx-pre">—</pre>
+  </details>
+</div>
+
+<!-- 이벤트 컨트롤 -->
+<div class="events-section">
+  <div class="events-title">환경 이벤트</div>
+  <div class="btn-grid">
+    <button class="btn danger" onclick="fireEvent('threat')">⚠️ 위협 발생</button>
+    <button class="btn success" onclick="fireEvent('food')">🍎 음식 발견</button>
+    <button class="btn" onclick="fireEvent('novel')">✨ 새로운 자극</button>
+    <button class="btn success" onclick="fireEvent('friend')">🤝 친구 만남</button>
+    <button class="btn warn" onclick="fireEvent('failure')">❌ 실패 경험</button>
+    <button class="btn success" onclick="fireEvent('rest')">💤 휴식</button>
+    <button class="btn" onclick="fireEvent('safe')">🛡️ 위협 해소</button>
+    <button class="btn" onclick="fireEvent('idle')">⏸ 아무것도 없음</button>
+  </div>
+  <div class="ctrl-row">
+    <button class="btn control" id="auto-btn" onclick="toggleAuto()">▶ 자동 스텝</button>
+    <button class="btn control" onclick="manualStep()">⏭ 수동 스텝</button>
+    <button class="btn reset-btn btn" onclick="resetEngine()">↺ 초기화</button>
+    <span style="font-size:11px; color:var(--text-dim); margin-left:8px;">
+      자동 간격: <strong id="interval-label">1s</strong>
+    </span>
+  </div>
+</div>
+
+<!-- 로그 -->
+<div class="log-section">
+  <div class="log-title">
+    <span>이벤트 로그</span>
+    <button class="btn" style="padding:2px 8px; font-size:10px;" onclick="clearLog()">지우기</button>
+  </div>
+  <div id="log-container"></div>
+</div>
+
+<script src="npc_config.js"></script>
+<script src="apecs.js"></script>
+<script>
+// ── 이벤트 정의 ──
+const EVENTS = {
+  threat:  { name: "위협 발생",     somatic_effects: { safety: -20, stress: +15, arousal: +10 }, context: ["threat","uncertainty"] },
+  food:    { name: "음식 발견",     somatic_effects: { energy: +25 },                            context: ["need_satisfied"] },
+  novel:   { name: "새로운 자극",   somatic_effects: { arousal: +10 },                           context: ["novel","unexpected"] },
+  friend:  { name: "친구 만남",     somatic_effects: { social_satiation: +20, stress: -5 },      context: ["social_positive","safe"] },
+  failure: { name: "실패 경험",     somatic_effects: { stress: +12, arousal: +8 },               context: ["obstacle"] },
+  rest:    { name: "휴식",          somatic_effects: { energy: +15, stress: -10, arousal: -10 }, context: ["need_satisfied","safe"] },
+  safe:    { name: "위협 해소",     somatic_effects: { safety: +15, stress: -10, arousal: -5 },  context: ["safe"] },
+  idle:    { name: "아무것도 없음", somatic_effects: {},                                          context: [] },
+};
+
+let engine = null;
+let autoTimer = null;
+let pendingEvent = null;
+let stepCount = 0;
+
+function init() {
+  engine = new APECSEngine(NPC_CONFIG);
+  document.getElementById("npc-name").textContent = NPC_CONFIG.character.name;
+  document.getElementById("npc-desc").textContent = NPC_CONFIG.character.description;
+  document.getElementById("interval-label").textContent =
+    (NPC_CONFIG.simulation.auto_step_interval_ms / 1000) + "s";
+
+  // Tier 4 모드 배지 표시
+  const mode = (NPC_CONFIG.expression || {}).mode || "template";
+  const badge = document.getElementById("t4-mode-badge");
+  badge.textContent = mode;
+  if (mode === "llm") badge.classList.add("llm");
+
+  // 초기 렌더 (step 0 상태)
+  const snap = engine.step({ name: "시작", somatic_effects: {}, context: [] });
+  stepCount = 0;
+  snap.step = 0;
+  renderAll(snap);
+  addLog(snap);
+}
+
+function manualStep() {
+  const ev = pendingEvent || EVENTS.idle;
+  pendingEvent = null;
+  const result = engine.step(ev);
+  stepCount = result.step;
+  renderAll(result);
+  addLog(result);
+  if (document.getElementById("t4-auto-check").checked) {
+    triggerExpress();
+  }
+}
+
+function fireEvent(key) {
+  pendingEvent = EVENTS[key];
+  manualStep();
+}
+
+async function triggerExpress() {
+  const out = document.getElementById("t4-output");
+  const ctxPre = document.getElementById("t4-ctx-pre");
+  const ctx = engine.buildExpressionContext();
+  if (!ctx) return;
+
+  // context 패널 업데이트
+  ctxPre.textContent = JSON.stringify(ctx, null, 2);
+
+  out.className = "tier4-output loading";
+  out.textContent = "생성 중...";
+  try {
+    const text = await engine.express();
+    out.className = "tier4-output";
+    out.textContent = text || "—";
+  } catch (err) {
+    out.className = "tier4-output error";
+    out.textContent = "오류: " + err.message;
+  }
+}
+
+function toggleAuto() {
+  const btn = document.getElementById("auto-btn");
+  if (autoTimer) {
+    clearInterval(autoTimer);
+    autoTimer = null;
+    btn.textContent = "▶ 자동 스텝";
+    btn.classList.remove("active");
+  } else {
+    autoTimer = setInterval(() => {
+      const ev = pendingEvent || EVENTS.idle;
+      pendingEvent = null;
+      const result = engine.step(ev);
+      stepCount = result.step;
+      renderAll(result);
+      addLog(result);
+    }, NPC_CONFIG.simulation.auto_step_interval_ms);
+    btn.textContent = "⏸ 자동 중지";
+    btn.classList.add("active");
+  }
+}
+
+function resetEngine() {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  document.getElementById("auto-btn").textContent = "▶ 자동 스텝";
+  document.getElementById("auto-btn").classList.remove("active");
+  engine.reset();
+  stepCount = 0;
+  clearLog();
+  const snap = engine.step({ name: "초기화", somatic_effects: {}, context: [] });
+  snap.step = 0;
+  renderAll(snap);
+  addLog(snap);
+}
+
+function clearLog() {
+  document.getElementById("log-container").innerHTML = "";
+}
+
+// ── 렌더링 ──
+function renderAll(result) {
+  document.getElementById("step-num").textContent = result.step;
+  renderTier0(result.tier0);
+  renderTier1(result.tier1, result.tier3.chronic_valence_offset);
+  renderTier2(result.tier2, result.selected_action);
+  renderTier3(result.tier3, result.active_goal);
+}
+
+function renderTier0(t0) {
+  const keys = ["energy","arousal","stress","social_satiation","safety"];
+  const colors = {
+    energy: "#51cf66", arousal: "#fcc419", stress: "#ff6b6b",
+    social_satiation: "#74c0fc", safety: "#a9e34b"
+  };
+  const labels = {
+    energy: "Energy", arousal: "Arousal", stress: "Stress",
+    social_satiation: "Social", safety: "Safety"
+  };
+
+  let html = "";
+  for (const k of keys) {
+    const val = t0.state[k];
+    const sp = t0.setpoints[k];
+    const color = colors[k];
+    const valColor = val < 30 ? "var(--red)" : val < 50 ? "var(--yellow)" : "var(--green)";
+    html += `
+      <div class="somatic-var">
+        <div class="somatic-label">
+          <span class="somatic-name">${labels[k]}</span>
+          <span class="somatic-value" style="color:${valColor}">${val.toFixed(1)}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${val}%; background:${color}; opacity:0.85"></div>
+          <div class="bar-setpoint" style="left:${sp}%"></div>
+        </div>
+      </div>
+    `;
+  }
+  document.getElementById("somatic-vars").innerHTML = html;
+  document.getElementById("entropy-val").textContent = t0.entropy.toFixed(3);
+  document.getElementById("dominant-need").textContent =
+    t0.dominant_need.need + " (" + t0.dominant_need.deviation.toFixed(1) + ")";
+}
+
+function emotionColor(concept) {
+  const map = {
+    joy: "#fcc419", sadness: "#74c0fc", fear: "#ff6b6b", anger: "#ff922b",
+    curiosity: "#a9e34b", disgust: "#748ffc", surprise: "#da77f2",
+    contentment: "#51cf66", anxiety: "#ffa94d", pride: "#f783ac",
+  };
+  return map[concept] || "var(--accent)";
+}
+
+function renderTier1(t1, chronic_offset) {
+  const e = t1.emotion;
+  if (!e) return;
+  const col = emotionColor(e.concept);
+  document.getElementById("emotion-concept").textContent = e.concept;
+  document.getElementById("emotion-concept").style.color = col;
+  document.getElementById("emotion-valence").textContent = e.valence >= 0 ? "+" + e.valence : e.valence;
+  document.getElementById("emotion-valence").style.color = e.valence >= 0 ? "var(--green)" : "var(--red)";
+  document.getElementById("emotion-arousal").textContent = e.arousal.toFixed(3);
+  document.getElementById("emotion-intensity").textContent = e.intensity.toFixed(3);
+  document.getElementById("emotion-match").textContent = e.match_score.toFixed(3);
+  document.getElementById("chronic-val").textContent = chronic_offset.toFixed(3);
+  document.getElementById("chronic-val").style.color = chronic_offset >= 0 ? "var(--green)" : "var(--red)";
+
+  // context tags
+  document.getElementById("context-tags").innerHTML =
+    e.context.map(c => `<span class="tag">${c}</span>`).join("");
+
+  // affect plane 그리기
+  drawAffectPlane(e.valence, e.arousal, col);
+}
+
+function drawAffectPlane(valence, arousal, color) {
+  const canvas = document.getElementById("affect-canvas");
+  const container = canvas.parentElement.parentElement;
+  const size = container.offsetWidth;
+  canvas.width = size;
+  canvas.height = size;
+
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, size, size);
+
+  // 배경
+  ctx.fillStyle = "#12151f";
+  ctx.fillRect(0, 0, size, size);
+
+  // 축
+  ctx.strokeStyle = "#2e3452";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(size / 2, 0); ctx.lineTo(size / 2, size);
+  ctx.moveTo(0, size / 2); ctx.lineTo(size, size / 2);
+  ctx.stroke();
+
+  // 축 레이블
+  ctx.fillStyle = "#7a82a8";
+  ctx.font = "9px sans-serif";
+  ctx.fillText("High Arousal", size / 2 + 4, 12);
+  ctx.fillText("Low Arousal", size / 2 + 4, size - 4);
+  ctx.fillText("−", 4, size / 2 - 2);
+  ctx.fillText("+", size - 10, size / 2 - 2);
+
+  // 현재 감정 위치 (valence: -1~1 → x, arousal: 0~1 → y)
+  const x = ((valence + 1) / 2) * size;
+  const y = (1 - arousal) * size;
+
+  // 글로우
+  const grd = ctx.createRadialGradient(x, y, 0, x, y, 20);
+  grd.addColorStop(0, color + "aa");
+  grd.addColorStop(1, "transparent");
+  ctx.fillStyle = grd;
+  ctx.beginPath();
+  ctx.arc(x, y, 20, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 점
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function renderTier2(t2, selected_action) {
+  const rule = t2.rule;
+  document.getElementById("buf-goal").textContent = t2.rule ? t2.rule.id : "—";
+  document.getElementById("buf-emotion").textContent =
+    t2.buffers && t2.buffers.emotion ? t2.buffers.emotion.concept : "—";
+  document.getElementById("buf-decl").textContent =
+    t2.buffers && t2.buffers.declarative
+      ? (t2.buffers.declarative.slots.name || t2.buffers.declarative.id)
+      : "없음 (임계값 미달)";
+  document.getElementById("buf-social").textContent = "—";
+
+  document.getElementById("selected-rule").textContent = selected_action || "—";
+  document.getElementById("rule-efe").textContent = rule
+    ? `EFE: ${t2.efe.toFixed(3)}  |  rule_id: ${rule.id}`
+    : "EFE: —";
+
+  let chunkHtml = "";
+  for (const c of t2.top_chunks) {
+    const slotStr = Object.entries(c.slots).slice(0, 2).map(([k, v]) => `${k}: ${v}`).join(", ");
+    chunkHtml += `
+      <div class="chunk-item">
+        <div>
+          <div class="chunk-name">${c.slots.name || c.id}</div>
+          <div class="chunk-tags">[${c.emotion_tags.join(", ")}]</div>
+        </div>
+        <span class="chunk-act">${c.activation.toFixed(2)}</span>
+      </div>
+    `;
+  }
+  document.getElementById("chunk-list").innerHTML = chunkHtml;
+}
+
+const GOAL_LABELS = {
+  L0_survival: "L0 · 생존",
+  L1_social: "L1 · 사회",
+  L2_identity: "L2 · 정체성",
+  L3_growth: "L3 · 성장",
+};
+
+function renderTier3(t3, active_goal) {
+  document.getElementById("active-goal").textContent = GOAL_LABELS[active_goal.goal] || active_goal.goal;
+  document.getElementById("goal-urgency").textContent = "urgency: " + active_goal.urgency.toFixed(3);
+
+  const eff = t3.self_efficacy;
+  document.getElementById("efficacy-val").textContent = eff.toFixed(2);
+  document.getElementById("efficacy-fill").style.width = (eff * 100) + "%";
+
+  document.getElementById("coherence-val").textContent =
+    t3.narrative.narrative_coherence.toFixed(3);
+
+  let idHtml = "";
+  for (const ic of t3.narrative.identity_chunks) {
+    idHtml += `
+      <div class="identity-item">
+        <div class="identity-claim">${ic.claim}</div>
+        <div class="identity-meta">근거 ${ic.evidence_count}회 · 확신도 ${(ic.confidence * 100).toFixed(0)}%</div>
+        <div class="conf-bar"><div class="conf-fill" style="width:${ic.confidence * 100}%"></div></div>
+      </div>
+    `;
+  }
+  document.getElementById("identity-list").innerHTML = idHtml;
+}
+
+// ── 로그 ──
+function addLog(result) {
+  const e = result.tier1.emotion;
+  const container = document.getElementById("log-container");
+  const entry = document.createElement("div");
+  entry.className = "log-entry";
+  const col = emotionColor(e ? e.concept : "");
+  entry.innerHTML = `
+    <span class="log-step">#${result.step}</span>
+    <span class="log-event">[${result.event}]</span>
+    <span class="log-emotion" style="color:${col}">${e ? e.concept : "—"}</span>
+    <span>→</span>
+    <span class="log-action">${result.selected_action}</span>
+    <span style="color:var(--text-dim)">·</span>
+    <span class="log-goal">${GOAL_LABELS[result.active_goal.goal] || result.active_goal.goal}</span>
+  `;
+  container.appendChild(entry);
+  container.scrollTop = container.scrollHeight;
+}
+
+// 초기화
+window.addEventListener("load", init);
+window.addEventListener("resize", () => {
+  const last = engine ? engine.get_snapshot() : null;
+  if (last && last.tier1 && last.tier1.emotion) {
+    const e = last.tier1.emotion;
+    drawAffectPlane(e.valence, e.arousal, emotionColor(e.concept));
+  }
+});
+</script>
+</body>
+</html>
